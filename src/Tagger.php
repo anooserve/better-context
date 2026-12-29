@@ -112,7 +112,7 @@ class Tagger
         ?string $toolCallId = null, ?int $arcOrdinal = null,
     ): int {
         $fingerprint = Store::fingerprint($clean);
-        $existing = $this->store->findTag($scope, $ordinal, $part);
+        $existing = $this->store->findTag($scope, $ordinal, $part, $fingerprint);
 
         if ($existing && $existing->fingerprint === $fingerprint) {
             if ($toolCallId !== null && ($existing->tool_call_id === null || $existing->arc_ordinal === null)) {

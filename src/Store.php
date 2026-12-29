@@ -15,12 +15,13 @@ class Store
         protected string $pendingTable = 'better_context_pending_ops',
     ) {}
 
-    public function findTag(string $scope, int $ordinal, string $part): ?object
+    public function findTag(string $scope, int $ordinal, string $part, ?string $fingerprint = null): ?object
     {
         return DB::table($this->tagsTable)
             ->where('scope', $scope)
             ->where('ordinal', $ordinal)
             ->where('part', $part)
+            ->when($fingerprint !== null, fn ($q) => $q->where('fingerprint', $fingerprint))
             ->first();
     }
 

@@ -39,13 +39,13 @@ class ApplyDrops
         $lookup = []; // [ordinal][part] => tag id
         foreach ($messages as $ordinal => $message) {
             if ($message instanceof UserMessage || $message instanceof AssistantMessage) {
-                $row = $this->store->findTag($scope, $ordinal, 'text');
+                $row = $this->store->findTag($scope, $ordinal, 'text', Store::fingerprint(Tagger::stripTagPrefix((string) $message->content)));
                 if ($row) {
                     $lookup[$ordinal]['text'] = (int) $row->id;
                 }
             } elseif ($message instanceof ToolResultMessage) {
                 foreach ($message->toolResults->values() as $index => $result) {
-                    $row = $this->store->findTag($scope, $ordinal, "tool:{$index}");
+                    $row = $this->store->findTag($scope, $ordinal, "tool:{$index}", Store::fingerprint(Tagger::stripTagPrefix($result->text())));
                     if ($row) {
                         $lookup[$ordinal]["tool:{$index}"] = (int) $row->id;
                     }

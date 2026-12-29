@@ -19,11 +19,21 @@ image, PHP 8.4-cli + composer + zip/pdo_sqlite) — this host has no PHP.
   `src/Tools/` (`Reduce`, `Expand`, `Search`, `Status`, container-
   resolved from the trait), config for `protected_tokens`,
   `skeleton_window`, `skeleton_max_input_bytes`. 11/11 Pest tests.
+- Conversation-level scope: `ScopeResolver` reads the agent from
+  `PendingStep::$options` — `participant:{agent}:{type}:{key}` when a
+  participant is set (stable from turn 1; conversation IDs are only
+  set after a turn completes), else `conversation:{agent}:{id}`, else
+  `invocationId`. Tag identity is content-addressed: unique key
+  includes `fingerprint`, so rewritten history gets a fresh tag.
+  15/15 Pest tests.
 
 ## Known limits
 
-- Scope is per-run (`invocationId`); tools only get a per-call UUID, so
-  the scoped binding is the bridge. Conversation-level scope is future work.
+- Scope is participant-level, not per-conversation: two conversations
+  for the same participant share a scope. Tags are fingerprint-
+  distinguished, so no collisions, but dropping identical content at
+  the same ordinal in one conversation drops it in the other. Use
+  `continue($id)` without a participant for per-conversation isolation.
 - Streaming `TextDelta` events are not marker-stripped (only resolved
   `StepResponse::$text`).
 - Hermes ctx-reduce plugin: separate repo `~/code/hermes-ctx-reduce`,

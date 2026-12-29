@@ -22,7 +22,7 @@ return new class extends Migration
             $table->unsignedInteger('arc_ordinal')->nullable();
             $table->timestamps();
 
-            $table->unique(['scope', 'ordinal', 'part']);
+            $table->unique(['scope', 'ordinal', 'part', 'fingerprint']);
         });
 
         Schema::create('better_context_pending_ops', function (Blueprint $table) {

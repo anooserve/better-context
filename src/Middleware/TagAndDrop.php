@@ -4,6 +4,7 @@ namespace Anooserve\BetterContext\Middleware;
 
 use Anooserve\BetterContext\ApplyDrops;
 use Anooserve\BetterContext\Scope;
+use Anooserve\BetterContext\ScopeResolver;
 use Anooserve\BetterContext\Store;
 use Anooserve\BetterContext\Tagger;
 use Closure;
@@ -23,7 +24,7 @@ class TagAndDrop
 
     public function handle(PendingStep $step, Closure $next): mixed
     {
-        $scope = $step->invocationId ?? 'default';
+        $scope = (new ScopeResolver)->resolve($step);
         $this->scope->set($scope);
 
         $tagged = (new Tagger($this->store))->tag($step->messages, $scope);
