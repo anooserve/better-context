@@ -26,6 +26,12 @@ image, PHP 8.4-cli + composer + zip/pdo_sqlite) — this host has no PHP.
   `invocationId`. Tag identity is content-addressed: unique key
   includes `fingerprint`, so rewritten history gets a fresh tag.
   15/15 Pest tests.
+- Integration test (`tests/Integration/`, skipped unless
+  `DESKTOP_LLM_URL`/`DESKTOP_LLM_KEY` are set) runs real two-turn
+  conversations against the desktop OpenAI-compatible server
+  (`openai-compatible` driver). Caught and fixed: the conversation
+  store rebuilds user turns as generic `Message` instances, which
+  `Tagger`/`ApplyDrops` now tag by role. 18/18 tests pass.
 
 ## Known limits
 

@@ -4,6 +4,7 @@ namespace Anooserve\BetterContext;
 
 use Laravel\Ai\Messages\AssistantMessage;
 use Laravel\Ai\Messages\Message;
+use Laravel\Ai\Messages\MessageRole;
 use Laravel\Ai\Messages\ToolResultMessage;
 use Laravel\Ai\Messages\UserMessage;
 use Laravel\Ai\Responses\Data\ToolResult;
@@ -38,7 +39,7 @@ class ApplyDrops
         $messages = array_values($messages);
         $lookup = []; // [ordinal][part] => tag id
         foreach ($messages as $ordinal => $message) {
-            if ($message instanceof UserMessage || $message instanceof AssistantMessage) {
+            if (self::isTextMessage($message)) {
                 $row = $this->store->findTag($scope, $ordinal, 'text', Store::fingerprint(Tagger::stripTagPrefix((string) $message->content)));
                 if ($row) {
                     $lookup[$ordinal]['text'] = (int) $row->id;
@@ -122,7 +123,7 @@ class ApplyDrops
     protected function messageMass(Message $message): int
     {
         $text = match (true) {
-            $message instanceof UserMessage || $message instanceof AssistantMessage => (string) $message->content,
+            self::isTextMessage($message) => (string) $message->content,
             $message instanceof ToolResultMessage => $message->toolResults->map->text()->implode("\n"),
             default => '',
         };
@@ -176,15 +177,19 @@ class ApplyDrops
         $out = [];
 
         foreach ($messages as $ordinal => $message) {
-            if (($message instanceof UserMessage || $message instanceof AssistantMessage)
+            if (self::isTextMessage($message)
                 && ($modes[$lookup[$ordinal]['text'] ?? -1] ?? null) === 'placeholder') {
-                $out[] = match (true) {
-                    $message instanceof UserMessage => new UserMessage(
-                        $this->placeholder($lookup[$ordinal]['text']), $message->attachments),
-                    default => new AssistantMessage(
+                $out[] = $message->role === MessageRole::User
+                    ? new UserMessage(
                         $this->placeholder($lookup[$ordinal]['text']),
-                        $message->toolCalls, $message->replayBlocks, $message->replayBlocksProvider),
-                };
+                        $message instanceof UserMessage ? $message->attachments : [],
+                    )
+                    : new AssistantMessage(
+                        $this->placeholder($lookup[$ordinal]['text']),
+                        $message instanceof AssistantMessage ? $message->toolCalls : null,
+                        $message instanceof AssistantMessage ? $message->replayBlocks : [],
+                        $message instanceof AssistantMessage ? $message->replayBlocksProvider : null,
+                    );
 
                 continue;
             }
@@ -216,6 +221,15 @@ class ApplyDrops
         }
 
         return $out;
+    }
+
+    /** Text messages, including generic Message instances from the conversation store. */
+    protected static function isTextMessage(Message $message): bool
+    {
+        return $message instanceof UserMessage
+            || $message instanceof AssistantMessage
+            || $message->role === MessageRole::User
+            || $message->role === MessageRole::Assistant;
     }
 
     protected function placeholder(int $tagId): string

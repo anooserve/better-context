@@ -81,6 +81,22 @@ it('is idempotent across steps and strips echoed markers from the response', fun
         ->and($result->response()->text)->toBe('echoing a marker');
 });
 
+it('tags generic Message instances from the conversation store', function () {
+    $messages = [new \Laravel\Ai\Messages\Message('user', 'stored user turn'), new \Laravel\Ai\Messages\Message('assistant', 'stored assistant turn')];
+    $captured = null;
+
+    app(\Anooserve\BetterContext\Middleware\TagAndDrop::class)->handle(makeStep($messages), function ($step) use (&$captured) {
+        $captured = $step->messages;
+
+        return new \Laravel\Ai\Gateway\StepResult(makeResponse('ok'));
+    });
+
+    expect($captured[0])->toBeInstanceOf(\Laravel\Ai\Messages\UserMessage::class)
+        ->and($captured[0]->content)->toBe('§1§ stored user turn')
+        ->and($captured[1])->toBeInstanceOf(\Laravel\Ai\Messages\AssistantMessage::class)
+        ->and($captured[1]->content)->toBe('§2§ stored assistant turn');
+});
+
 it('trait registers the middleware', function () {
     $agent = new class implements \Laravel\Ai\Contracts\Agent {
         use \Laravel\Ai\Promptable, \Anooserve\BetterContext\BetterContext;

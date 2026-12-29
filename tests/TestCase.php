@@ -11,7 +11,7 @@ if (! class_exists(__NAMESPACE__.'\\TestCase', false)) {
 
         protected function getPackageProviders($app): array
         {
-            return [\Anooserve\BetterContext\BetterContextServiceProvider::class];
+            return [\Anooserve\BetterContext\BetterContextServiceProvider::class, \Laravel\Ai\AiServiceProvider::class];
         }
 
         protected function getEnvironmentSetUp($app): void

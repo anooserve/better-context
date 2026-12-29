@@ -4,6 +4,7 @@ namespace Anooserve\BetterContext;
 
 use Laravel\Ai\Messages\AssistantMessage;
 use Laravel\Ai\Messages\Message;
+use Laravel\Ai\Messages\MessageRole;
 use Laravel\Ai\Messages\ToolResultMessage;
 use Laravel\Ai\Messages\UserMessage;
 use Laravel\Ai\Responses\Data\ToolResult;
@@ -16,6 +17,10 @@ use Laravel\Ai\Responses\Data\ToolResult;
  * replacing the result with the marked string form of ToolResult::text()
  * — the gateway sends text() anyway, so the provider sees the same
  * payload plus a marker.
+ *
+ * The conversation store rebuilds user turns as generic Message
+ * instances (role 'user'), not UserMessage, so those are tagged too
+ * and promoted to UserMessage/AssistantMessage on the step copy.
  */
 class Tagger
 {
@@ -43,8 +48,8 @@ class Tagger
         $out = [];
         foreach ($messages as $ordinal => $message) {
             $out[] = match (true) {
-                $message instanceof UserMessage => $this->tagText($message, 'user', $ordinal, $scope),
-                $message instanceof AssistantMessage => $this->tagText($message, 'assistant', $ordinal, $scope),
+                $message instanceof UserMessage || ($message instanceof Message && $message->role === MessageRole::User) => $this->tagText($message, 'user', $ordinal, $scope),
+                $message instanceof AssistantMessage || ($message instanceof Message && $message->role === MessageRole::Assistant) => $this->tagText($message, 'assistant', $ordinal, $scope),
                 $message instanceof ToolResultMessage => $this->tagToolResults($message, $ordinal, $scope, $callerOrdinal),
                 default => $message,
             };
@@ -63,15 +68,14 @@ class Tagger
 
         $tagNumber = $this->resolveTag($scope, $ordinal, 'text', $kind, $clean);
 
-        return match (true) {
-            $message instanceof UserMessage => new UserMessage("§{$tagNumber}§ {$clean}", $message->attachments),
-            $message instanceof AssistantMessage => new AssistantMessage(
+        return match ($kind) {
+            'user' => new UserMessage("§{$tagNumber}§ {$clean}", $message instanceof UserMessage ? $message->attachments : []),
+            default => new AssistantMessage(
                 "§{$tagNumber}§ {$clean}",
-                $message->toolCalls,
-                $message->replayBlocks,
-                $message->replayBlocksProvider,
+                $message instanceof AssistantMessage ? $message->toolCalls : null,
+                $message instanceof AssistantMessage ? $message->replayBlocks : [],
+                $message instanceof AssistantMessage ? $message->replayBlocksProvider : null,
             ),
-            default => $message,
         };
     }
 
