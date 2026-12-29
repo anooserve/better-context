@@ -97,6 +97,39 @@ it('tags generic Message instances from the conversation store', function () {
         ->and($captured[1]->content)->toBe('§2§ stored assistant turn');
 });
 
+it('strips markers from streamed TextDelta events, even split across deltas', function () {
+    $middleware = app(\Anooserve\BetterContext\Middleware\TagAndDrop::class);
+
+    $result = $middleware->handle(makeStep([new UserMessage('hello')]), function ($step) {
+        $gen = (function () {
+            yield new \Laravel\Ai\Streaming\Events\StreamStart('s1', 'openai', 'test-model', 1);
+            yield new \Laravel\Ai\Streaming\Events\TextDelta('d1', 'm1', '§1', 1);
+            yield new \Laravel\Ai\Streaming\Events\TextDelta('d2', 'm1', '§ hello §2§ ', 2);
+            yield new \Laravel\Ai\Streaming\Events\TextDelta('d3', 'm1', 'world §3', 3);
+            yield new \Laravel\Ai\Streaming\Events\TextDelta('d4', 'm1', '§ tail', 4);
+            yield new \Laravel\Ai\Streaming\Events\ReasoningDelta('r1', 'r1', '§1§ thinking', 5);
+
+            return makeResponse('§1§ resolved too');
+        })();
+
+        return new \Laravel\Ai\Gateway\StepResult($gen);
+    });
+
+    $text = [];
+    $reasoning = [];
+    foreach ($result as $event) {
+        if ($event instanceof \Laravel\Ai\Streaming\Events\TextDelta) {
+            $text[] = $event->delta;
+        } elseif ($event instanceof \Laravel\Ai\Streaming\Events\ReasoningDelta) {
+            $reasoning[] = $event->delta;
+        }
+    }
+
+    expect(implode('', $text))->toBe('hello world tail')
+        ->and(implode('', $reasoning))->toBe('thinking')
+        ->and($result->response()->text)->toBe('resolved too');
+});
+
 it('trait registers the middleware', function () {
     $agent = new class implements \Laravel\Ai\Contracts\Agent {
         use \Laravel\Ai\Promptable, \Anooserve\BetterContext\BetterContext;

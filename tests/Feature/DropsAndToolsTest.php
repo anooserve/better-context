@@ -169,6 +169,53 @@ it('trait registers container-resolved tools', function () {
         ->and($tools[3])->toBeInstanceOf(Status::class);
 });
 
+it('protected_tokens stops the protected tail before protected_messages does', function () {
+    // Each history message is ~5 estimated tokens; a 6-token cap protects
+    // only the newest message, so ordinal 5 is droppable despite the
+    // default 6-message window.
+    config(['better-context.protected_tokens' => 6]);
+    bcRun(bcHistory());
+    bcTool(Reduce::class, ['drop' => '6,8']);
+
+    $captured = bcRun(bcHistory());
+    expect(DB::table('better_context_tags')->where('id', 6)->first()->status)->toBe('dropped')
+        ->and(app(Store::class)->pendingDrops('inv-1'))->toContain(8);
+});
+
+it('forces full for tool drops older than the skeleton window', function () {
+    config(['better-context.protected_messages' => 0, 'better-context.skeleton_window' => 1]);
+    bcRun(bcHistory());
+    bcTool(Reduce::class, ['drop' => '3']); // c1 has one later tool call: age 1 >= window
+
+    $captured = bcRun(bcHistory());
+    expect(DB::table('better_context_tags')->where('id', 3)->first()->drop_mode)->toBe('full')
+        ->and($captured)->toHaveCount(7);
+});
+
+it('forces full when tool arguments exceed the skeleton byte cap', function () {
+    config(['better-context.protected_messages' => 0, 'better-context.skeleton_max_input_bytes' => 5]);
+    bcRun(bcHistory());
+    bcTool(Reduce::class, ['drop' => '6']);
+
+    $captured = bcRun(bcHistory());
+    expect(DB::table('better_context_tags')->where('id', 6)->first()->drop_mode)->toBe('full')
+        ->and($captured)->toHaveCount(7);
+});
+
+it('re-dropping a queued or dropped tag is a no-op', function () {
+    config(['better-context.protected_messages' => 0]);
+    bcRun(bcHistory());
+
+    expect(bcTool(Reduce::class, ['drop' => '1'])['queued'])->toBe([1])
+        ->and(bcTool(Reduce::class, ['drop' => '1'])['queued'])->toBe([])
+        ->and(bcTool(Reduce::class, ['drop' => '1'])['already_dropped_or_queued'])->toBe([1]);
+
+    bcRun(bcHistory()); // applies the drop
+    expect(bcTool(Reduce::class, ['drop' => '1'])['queued'])->toBe([])
+        ->and(bcTool(Expand::class, ['tag' => 1])['status'])->toBe('dropped')
+        ->and(bcTool(Expand::class, ['tag' => 1])['content'])->toBe('hello there unique-alpha');
+});
+
 it('Scope is a scoped binding shared within a request', function () {
     expect(app(Scope::class))->toBe(app(Scope::class));
     $first = app(Scope::class);

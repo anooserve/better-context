@@ -3,12 +3,16 @@
 namespace Anooserve\BetterContext\Middleware;
 
 use Anooserve\BetterContext\ApplyDrops;
+use Anooserve\BetterContext\MarkerStripper;
 use Anooserve\BetterContext\Scope;
 use Anooserve\BetterContext\ScopeResolver;
 use Anooserve\BetterContext\Store;
 use Anooserve\BetterContext\Tagger;
 use Closure;
+use Laravel\Ai\Gateway\StepResult;
 use Laravel\Ai\PendingStep;
+use Laravel\Ai\Streaming\Events\ReasoningDelta;
+use Laravel\Ai\Streaming\Events\TextDelta;
 
 /**
  * Tag the step copy, apply pending drops, then strip any echoed markers
@@ -42,6 +46,46 @@ class TagAndDrop
             $response->text = Tagger::stripAllMarkers($response->text);
         });
 
-        return $result;
+        return $result->streamed() ? $this->stripStream($result) : $result;
+    }
+
+    /**
+     * Wrap a streamed step so TextDelta/ReasoningDelta deltas are
+     * marker-stripped as they flow, holding back incomplete markers
+     * that split across deltas.
+     */
+    protected function stripStream(StepResult $result): StepResult
+    {
+        $text = new MarkerStripper;
+        $reasoning = new MarkerStripper;
+
+        $stream = (function () use ($result, $text, $reasoning) {
+            foreach ($result as $event) {
+                if ($event instanceof TextDelta) {
+                    $stripped = $text->push($event->delta);
+                    if ($stripped !== '') {
+                        yield new TextDelta($event->id, $event->messageId, $stripped, $event->timestamp);
+                    }
+                } elseif ($event instanceof ReasoningDelta) {
+                    $stripped = $reasoning->push($event->delta);
+                    if ($stripped !== '') {
+                        yield new ReasoningDelta($event->id, $event->reasoningId, $stripped, $event->timestamp, $event->summary);
+                    }
+                } else {
+                    yield $event;
+                }
+            }
+
+            if (($tail = $text->flush()) !== '') {
+                yield new TextDelta('', '', $tail, 0);
+            }
+            if (($tail = $reasoning->flush()) !== '') {
+                yield new ReasoningDelta('', '', $tail, 0);
+            }
+
+            return $result->response();
+        })();
+
+        return new StepResult($stream, $result->step, $result->context, $result->startedAt);
     }
 }

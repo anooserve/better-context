@@ -32,6 +32,11 @@ image, PHP 8.4-cli + composer + zip/pdo_sqlite) — this host has no PHP.
   (`openai-compatible` driver). Caught and fixed: the conversation
   store rebuilds user turns as generic `Message` instances, which
   `Tagger`/`ApplyDrops` now tag by role. 18/18 tests pass.
+- Streaming: `MarkerStripper` strips `§N§` from `TextDelta` and
+  `ReasoningDelta` events as they flow, holding back markers split
+  across deltas. Coverage added for `protected_tokens`, skeleton
+  window age expiry, skeleton byte cap, and re-drop idempotence.
+  23/23 tests pass.
 
 ## Known limits
 
@@ -40,7 +45,5 @@ image, PHP 8.4-cli + composer + zip/pdo_sqlite) — this host has no PHP.
   distinguished, so no collisions, but dropping identical content at
   the same ordinal in one conversation drops it in the other. Use
   `continue($id)` without a participant for per-conversation isolation.
-- Streaming `TextDelta` events are not marker-stripped (only resolved
-  `StepResponse::$text`).
 - Hermes ctx-reduce plugin: separate repo `~/code/hermes-ctx-reduce`,
   v1.0.0 committed `2d91d92`, live on default profile. Not this package.
