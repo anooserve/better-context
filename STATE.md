@@ -49,5 +49,6 @@ image, PHP 8.4-cli + composer + zip/pdo_sqlite) — this host has no PHP.
   distinguished, so no collisions, but dropping identical content at
   the same ordinal in one conversation drops it in the other. Use
   `continue($id)` without a participant for per-conversation isolation.
-- Hermes ctx-reduce plugin: separate repo `~/code/hermes-ctx-reduce`,
-  v1.0.0 committed `2d91d92`, live on default profile. Not this package.
+- Hermes better-context plugin: separate repo `~/code/better-context-hermes`,
+  v1.1.0 (renamed from ctx-reduce), installed on default profile,
+  pending a gateway restart to activate.

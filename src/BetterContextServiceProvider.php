@@ -11,7 +11,7 @@ class BetterContextServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__.'/../config/better-context.php', 'better-context');
 
         // Scoped: one Scope per request lifecycle, shared by the
-        // middleware (which sets it) and the ctx_* tools (which read it).
+        // middleware (which sets it) and the Reduce/Expand/Search/Status tools (which read it).
         $this->app->scoped(Scope::class, fn () => new Scope);
 
         $this->app->bind(Store::class, function () {

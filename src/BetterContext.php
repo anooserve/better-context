@@ -18,7 +18,7 @@ use Laravel\Ai\Contracts\HasTools;
  *   }
  *
  * The trait registers the tagging/dropping middleware and the
- * ctx_* tools (Reduce, Expand, Search, Status).
+ * the Reduce, Expand, Search and Status tools.
  */
 trait BetterContext
 {
