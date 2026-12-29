@@ -78,6 +78,24 @@ it('tags two real turns under one participant scope', function () {
         ->and($tagsAfterSecond->count())->toBeGreaterThan(count($firstIds));
 });
 
+it('strips markers from a live streamed response', function () {
+    $participant = new DesktopParticipant(9);
+
+    $text = '';
+    foreach ((new DesktopTestAgent)->forParticipant($participant)->stream(
+        'Repeat this exactly: §7§ hello streaming',
+        provider: 'desktop', model: env('DESKTOP_LLM_MODEL', 'Muse-Glimmer'),
+    ) as $event) {
+        if ($event instanceof \Laravel\Ai\Streaming\Events\TextDelta) {
+            $text .= $event->delta;
+        }
+    }
+
+    expect($text)->not->toBe('')
+        ->and($text)->not->toContain('§')
+        ->and(DB::table('better_context_tags')->count())->toBeGreaterThan(0);
+});
+
 it('lets the model drop a tag with the Reduce tool, applied on the next turn', function () {
     config(['better-context.protected_messages' => 0]);
     $participant = new DesktopParticipant(8);
