@@ -37,6 +37,10 @@ image, PHP 8.4-cli + composer + zip/pdo_sqlite) — this host has no PHP.
   across deltas. Coverage added for `protected_tokens`, skeleton
   window age expiry, skeleton byte cap, and re-drop idempotence.
   23/23 tests pass.
+- Released as `v0.1.0` (local tag; no git remote configured yet).
+  README added; a live streaming integration test verifies no
+  `§` markers leak in `TextDelta` events against the desktop server.
+  24/24 tests pass.
 
 ## Known limits
 
