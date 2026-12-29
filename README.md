@@ -100,26 +100,6 @@ return [
 ];
 ```
 
-## Testing
-
-Unit tests run anywhere with Docker:
-
-```bash
-docker run --rm -v "$PWD:/app" -w /app better-context-php vendor/bin/pest
-```
-
-Integration tests run real two-turn conversations and streamed responses
-against an OpenAI-compatible server (skipped unless the env vars are set):
-
-```bash
-LLM_URL=http://localhost:11434/v1 \
-LLM_KEY=... \
-LLM_MODEL=your-model \
-docker run --rm -v "$PWD:/app" -w /app \
-  -e LLM_URL -e LLM_KEY -e LLM_MODEL \
-  better-context-php vendor/bin/pest tests/Integration
-```
-
 ## Known limits
 
 - Scope is participant-level, not per-conversation: two conversations
