@@ -107,3 +107,9 @@ return [
   distinguished, so nothing collides, but dropping identical content
   at the same ordinal in one conversation drops it in the other. Use
   `continue($id)` without a participant for per-conversation isolation.
+
+## Support
+
+If better-context saves you context window, consider supporting my work:
+
+[![ko-fi](https://ko-fi.com/img/githubbutton.svg)](https://ko-fi.com/andrewdowney)

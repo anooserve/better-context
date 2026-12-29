@@ -4,6 +4,12 @@
     "license": "MIT",
     "type": "library",
     "keywords": ["laravel", "ai", "context", "agents"],
+    "funding": [
+        {
+            "type": "ko-fi",
+            "url": "https://ko-fi.com/andrewdowney"
+        }
+    ],
     "authors": [
         {
             "name": "Andrew Downey",
