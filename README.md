@@ -112,11 +112,11 @@ Integration tests run real two-turn conversations and streamed responses
 against an OpenAI-compatible server (skipped unless the env vars are set):
 
 ```bash
-DESKTOP_LLM_URL=http://andrew-desktop.internal:9931/v1 \
-DESKTOP_LLM_KEY=... \
-DESKTOP_LLM_MODEL=Muse-Glimmer \
+LLM_URL=http://localhost:11434/v1 \
+LLM_KEY=... \
+LLM_MODEL=your-model \
 docker run --rm -v "$PWD:/app" -w /app \
-  -e DESKTOP_LLM_URL -e DESKTOP_LLM_KEY -e DESKTOP_LLM_MODEL \
+  -e LLM_URL -e LLM_KEY -e LLM_MODEL \
   better-context-php vendor/bin/pest tests/Integration
 ```
 

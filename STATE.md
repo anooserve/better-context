@@ -27,8 +27,8 @@ image, PHP 8.4-cli + composer + zip/pdo_sqlite) — this host has no PHP.
   includes `fingerprint`, so rewritten history gets a fresh tag.
   15/15 Pest tests.
 - Integration test (`tests/Integration/`, skipped unless
-  `DESKTOP_LLM_URL`/`DESKTOP_LLM_KEY` are set) runs real two-turn
-  conversations against the desktop OpenAI-compatible server
+  `LLM_URL`/`LLM_KEY` are set) runs real two-turn
+  conversations against a local OpenAI-compatible server
   (`openai-compatible` driver). Caught and fixed: the conversation
   store rebuilds user turns as generic `Message` instances, which
   `Tagger`/`ApplyDrops` now tag by role. 18/18 tests pass.
@@ -39,7 +39,7 @@ image, PHP 8.4-cli + composer + zip/pdo_sqlite) — this host has no PHP.
   23/23 tests pass.
 - Released as `v0.1.0` (local tag; no git remote configured yet).
   README added; a live streaming integration test verifies no
-  `§` markers leak in `TextDelta` events against the desktop server.
+  `§` markers leak in `TextDelta` events against a local server.
   24/24 tests pass.
 
 ## Known limits

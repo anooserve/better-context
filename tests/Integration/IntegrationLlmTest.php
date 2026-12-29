@@ -9,12 +9,12 @@ use Laravel\Ai\Contracts\HasMiddleware;
 use Laravel\Ai\Contracts\HasTools;
 use Laravel\Ai\Contracts\RemembersConversations as RemembersConversationsContract;
 
-class DesktopParticipant
+class IntegrationParticipant
 {
     public function __construct(public int $id) {}
 }
 
-class DesktopTestAgent implements Agent, HasMiddleware, HasTools, RemembersConversationsContract
+class IntegrationTestAgent implements Agent, HasMiddleware, HasTools, RemembersConversationsContract
 {
     use \Laravel\Ai\Promptable, RemembersConversations, BetterContext;
 
@@ -25,8 +25,8 @@ class DesktopTestAgent implements Agent, HasMiddleware, HasTools, RemembersConve
 }
 
 beforeEach(function () {
-    if (env('DESKTOP_LLM_URL') === null || env('DESKTOP_LLM_KEY') === null) {
-        $this->markTestSkipped('Set DESKTOP_LLM_URL and DESKTOP_LLM_KEY to run against the desktop LLM server.');
+    if (env('LLM_URL') === null || env('LLM_KEY') === null || env('LLM_MODEL') === null) {
+        $this->markTestSkipped('Set LLM_URL, LLM_KEY and LLM_MODEL to run against an OpenAI-compatible LLM server.');
     }
 
     // AiServiceProvider does not load its migrations; the conversation
@@ -37,36 +37,36 @@ beforeEach(function () {
     }
 
     config([
-        'ai.providers.desktop' => [
+        'ai.providers.llm' => [
             'driver' => 'openai-compatible',
-            'url' => env('DESKTOP_LLM_URL'),
-            'key' => env('DESKTOP_LLM_KEY'),
+            'url' => env('LLM_URL'),
+            'key' => env('LLM_KEY'),
         ],
-        'ai.default' => 'desktop',
+        'ai.default' => 'llm',
     ]);
 });
 
-function desktopPrompt(DesktopTestAgent $agent, string $text): \Laravel\Ai\Responses\AgentResponse
+function integrationPrompt(IntegrationTestAgent $agent, string $text): \Laravel\Ai\Responses\AgentResponse
 {
-    return $agent->prompt($text, provider: 'desktop', model: env('DESKTOP_LLM_MODEL', 'Muse-Glimmer'));
+    return $agent->prompt($text, provider: "llm", model: env("LLM_MODEL"));
 }
 
 it('tags two real turns under one participant scope', function () {
-    $participant = new DesktopParticipant(7);
+    $participant = new IntegrationParticipant(7);
 
-    $first = desktopPrompt((new DesktopTestAgent)->forParticipant($participant), 'What is 2 + 2? Reply with just the number.');
+    $first = integrationPrompt((new IntegrationTestAgent)->forParticipant($participant), 'What is 2 + 2? Reply with just the number.');
 
     expect($first->text)->not->toBe('')
         ->and($first->text)->not->toContain('§');
 
     $tagsAfterFirst = DB::table('better_context_tags')->orderBy('id')->get();
     $scope = $tagsAfterFirst->first()->scope;
-    expect($scope)->toStartWith('participant:DesktopTestAgent:')
+    expect($scope)->toStartWith('participant:IntegrationTestAgent:')
         ->and($tagsAfterFirst->pluck('scope')->unique())->toHaveCount(1);
 
     $firstIds = $tagsAfterFirst->pluck('id')->all();
 
-    $second = desktopPrompt((new DesktopTestAgent)->continueLastConversation($participant), 'And what is that number times 3? Reply with just the number.');
+    $second = integrationPrompt((new IntegrationTestAgent)->continueLastConversation($participant), 'And what is that number times 3? Reply with just the number.');
 
     expect($second->text)->not->toBe('')
         ->and($second->text)->not->toContain('§');
@@ -79,12 +79,12 @@ it('tags two real turns under one participant scope', function () {
 });
 
 it('strips markers from a live streamed response', function () {
-    $participant = new DesktopParticipant(9);
+    $participant = new IntegrationParticipant(9);
 
     $text = '';
-    foreach ((new DesktopTestAgent)->forParticipant($participant)->stream(
+    foreach ((new IntegrationTestAgent)->forParticipant($participant)->stream(
         'Repeat this exactly: §7§ hello streaming',
-        provider: 'desktop', model: env('DESKTOP_LLM_MODEL', 'Muse-Glimmer'),
+        provider: "llm", model: env("LLM_MODEL"),
     ) as $event) {
         if ($event instanceof \Laravel\Ai\Streaming\Events\TextDelta) {
             $text .= $event->delta;
@@ -98,14 +98,14 @@ it('strips markers from a live streamed response', function () {
 
 it('lets the model drop a tag with the Reduce tool, applied on the next turn', function () {
     config(['better-context.protected_messages' => 0]);
-    $participant = new DesktopParticipant(8);
+    $participant = new IntegrationParticipant(8);
 
-    $first = desktopPrompt((new DesktopTestAgent)->forParticipant($participant), 'Remember this unique word: ZORPQUUX. Reply with just ZORPQUUX.');
+    $first = integrationPrompt((new IntegrationTestAgent)->forParticipant($participant), 'Remember this unique word: ZORPQUUX. Reply with just ZORPQUUX.');
 
     expect($first->text)->toContain('ZORPQUUX');
 
-    $response = desktopPrompt(
-        (new DesktopTestAgent)->continueLastConversation($participant),
+    $response = integrationPrompt(
+        (new IntegrationTestAgent)->continueLastConversation($participant),
         'Use the Reduce tool with drop set to "1", then reply with just DONE.',
     );
 
@@ -115,6 +115,6 @@ it('lets the model drop a tag with the Reduce tool, applied on the next turn', f
     $tag = DB::table('better_context_tags')->where('id', 1)->first();
     expect($tag->status)->toBe('dropped');
 
-    $next = desktopPrompt((new DesktopTestAgent)->continueLastConversation($participant), 'What unique word did I ask you to remember?');
+    $next = integrationPrompt((new IntegrationTestAgent)->continueLastConversation($participant), 'What unique word did I ask you to remember?');
     expect($next->text)->not->toBe('');
 });
