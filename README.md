@@ -1,5 +1,7 @@
 # better-context
 
+[![ko-fi](https://ko-fi.com/img/githubbutton.svg)](https://ko-fi.com/andrewdowney)
+
 Tag-and-drop context reduction for [Laravel AI SDK](https://laravel.com/docs/ai) agents.
 
 Each user, assistant, and tool-result message sent to the model is prefixed
@@ -107,9 +109,3 @@ return [
   distinguished, so nothing collides, but dropping identical content
   at the same ordinal in one conversation drops it in the other. Use
   `continue($id)` without a participant for per-conversation isolation.
-
-## Support
-
-If better-context saves you context window, consider supporting my work:
-
-[![ko-fi](https://ko-fi.com/img/githubbutton.svg)](https://ko-fi.com/andrewdowney)
