@@ -1,6 +1,6 @@
 # better-context
 
-[![ko-fi](https://ko-fi.com/img/githubbutton.svg)](https://ko-fi.com/andrewdowney)
+**[☕ Support this project on Ko-fi →](https://ko-fi.com/andrewdowney)**
 
 Tag-and-drop context reduction for [Laravel AI SDK](https://laravel.com/docs/ai) agents.
 
