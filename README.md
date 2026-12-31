@@ -57,6 +57,28 @@ The trait registers the `TagAndDrop` middleware and four tools:
 Drops are queue-only: a drop takes effect on the next step rebuild, never
 mid-response.
 
+## Context management
+
+Tools alone do not teach an agent *when* to drop. Merge the shipped
+guidance into the agent's `instructions()` so every agent using the trait
+manages its context proactively:
+
+```php
+use Anooserve\BetterContext\Instructions;
+
+public function instructions(): string
+{
+    return 'You are a helpful support agent.'.Instructions::text();
+}
+```
+
+The guidance covers the habits that matter: check `Status` and drop after
+every completed step, be aggressive with tool results, drop in decay order
+(oldest first, tool results before text), record the conclusion somewhere
+durable before dropping the evidence, and `Search`/`Expand` before
+re-fetching. It is a system-prompt addition, not a behaviour change — the
+middleware and tools are untouched.
+
 ## Drop modes
 
 - **Text** → `[dropped §N§]` placeholder.

@@ -18,7 +18,9 @@ use Laravel\Ai\Contracts\HasTools;
  *   }
  *
  * The trait registers the tagging/dropping middleware and the
- * the Reduce, Expand, Search and Status tools.
+ * Reduce, Expand, Search and Status tools. Merge
+ * `Instructions::text()` into the agent's instructions() so it manages
+ * its context proactively (see README, "Context management").
  */
 trait BetterContext
 {
